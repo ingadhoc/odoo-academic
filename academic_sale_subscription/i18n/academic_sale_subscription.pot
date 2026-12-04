@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-13 20:25+0000\n"
-"PO-Revision-Date: 2026-10-13 20:25+0000\n"
+"POT-Creation-Date: 2026-12-04 15:50+0000\n"
+"PO-Revision-Date: 2026-12-04 15:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -17,11 +17,26 @@ msgstr ""
 
 #. module: academic_sale_subscription
 #. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "%(count)s academic order(s) created."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
 #: code:addons/academic_sale_subscription/wizard/academic_reenrollment_wizard.py:0
 msgid ""
 "%(orders)s re-enrollment order(s) created and %(enrolled)s student(s) "
 "enrolled directly in %(groups)s group(s) (%(created_groups)s new next year "
 "group(s))."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/wizard/academic_reenrollment_wizard.py:0
+msgid ""
+"%(orders)s re-enrollment order(s) will be created in the background: you "
+"will get a message when they are done. %(enrolled)s student(s) enrolled "
+"directly in %(groups)s group(s) (%(created_groups)s new next year group(s))."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -45,6 +60,12 @@ msgstr ""
 #. module: academic_sale_subscription
 #. odoo-python
 #: code:addons/academic_sale_subscription/wizard/update_payment_responsible_partner_wizard.py:0
+msgid "%d pending invoices (without registered payments)"
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/wizard/update_payment_responsible_partner_wizard.py:0
 msgid "%d sales/subscriptions updated"
 msgstr ""
 
@@ -57,6 +78,48 @@ msgstr ""
 #. module: academic_sale_subscription
 #: model:ir.actions.report,print_report_name:academic_sale_subscription.report_debt_free_certificate
 msgid "'Debt Free Certificate - ' + object.name"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:mail.template,body_html:academic_sale_subscription.email_template_grouped_invoice_notice
+msgid ""
+"<div style=\"margin: 0px; padding: 0px;\">\n"
+"                <p>Hola <t t-out=\"object.name or ''\">Juan Pérez</t>,</p>\n"
+"                <p>Te enviamos el detalle de la facturación de este mes. Adjuntamos cada comprobante en PDF.</p>\n"
+"                <t t-set=\"moves\" t-value=\"object._get_grouped_invoice_notice_moves()\"/>\n"
+"                <table width=\"100%\" style=\"border-collapse: collapse; margin: 16px 0px;\">\n"
+"                    <tr>\n"
+"                        <th align=\"left\" style=\"border-bottom: 1px solid #dee2e6; padding: 8px;\">Alumno</th>\n"
+"                        <th align=\"left\" style=\"border-bottom: 1px solid #dee2e6; padding: 8px;\">Comprobante</th>\n"
+"                        <th align=\"left\" style=\"border-bottom: 1px solid #dee2e6; padding: 8px;\">Fecha</th>\n"
+"                        <th align=\"left\" style=\"border-bottom: 1px solid #dee2e6; padding: 8px;\">Vencimiento</th>\n"
+"                        <th align=\"right\" style=\"border-bottom: 1px solid #dee2e6; padding: 8px;\">Importe</th>\n"
+"                    </tr>\n"
+"                    <tr t-foreach=\"moves\" t-as=\"move\">\n"
+"                        <td style=\"padding: 8px;\"><t t-out=\"move.student_id.name or ''\">Ana Pérez</t></td>\n"
+"                        <td style=\"padding: 8px;\"><t t-out=\"move.name or ''\">FA-0001</t></td>\n"
+"                        <td style=\"padding: 8px;\"><t t-out=\"format_date(move.invoice_date)\">01/03/2026</t></td>\n"
+"                        <td style=\"padding: 8px;\"><t t-out=\"format_date(move.invoice_date_due)\">10/03/2026</t></td>\n"
+"                        <td align=\"right\" style=\"padding: 8px;\">\n"
+"                            <t t-out=\"format_amount(move.amount_total, move.currency_id)\">$ 100,00</t>\n"
+"                        </td>\n"
+"                    </tr>\n"
+"                </table>\n"
+"                <p>\n"
+"                    Total de este aviso:\n"
+"                    <strong t-out=\"format_amount(sum(moves.mapped('amount_total')), object.currency_id)\">$ 200,00</strong>\n"
+"                    <br/>\n"
+"                    Total adeudado:\n"
+"                    <strong t-out=\"format_amount(object._get_grouped_invoice_notice_total_due(), object.currency_id)\">$ 350,00</strong>\n"
+"                </p>\n"
+"                <div style=\"margin: 16px 0px;\">\n"
+"                    <a t-att-href=\"object.get_base_url() + '/my/invoices'\" style=\"background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #fff; border-radius: 5px;\">\n"
+"                        Ver y pagar en el portal\n"
+"                    </a>\n"
+"                </div>\n"
+"                <p>Saludos,<br/><t t-out=\"object.env.company.name or ''\">Colegio</t></p>\n"
+"            </div>\n"
+"        "
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -156,6 +219,12 @@ msgstr ""
 
 #. module: academic_sale_subscription
 #. odoo-python
+#: code:addons/academic_sale_subscription/wizard/academic_order_wizard.py:0
+msgid "A line that is not a section or a note needs a product."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
 #: code:addons/academic_sale_subscription/wizard/academic_reenrollment_wizard.py:0
 msgid "A quotation template is required to create the re-enrollment orders."
 msgstr ""
@@ -208,6 +277,29 @@ msgstr ""
 #. module: academic_sale_subscription
 #: model:ir.model,name:academic_sale_subscription.model_academic_reenrollment_wizard_line
 msgid "Academic Re-enrollment Wizard Line"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,help:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice
+#: model:ir.model.fields,help:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice
+msgid ""
+"Academic invoices are no longer sent one by one with the subscription plan "
+"template. A daily scheduled action sends each payment responsible a single "
+"notice with every pending invoice of the students they are responsible for."
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model_terms:ir.ui.view,arch_db:academic_sale_subscription.res_config_settings_view_form_inherit
+msgid ""
+"Academic invoices stop using the subscription plan mail template. Once a day"
+" each payment responsible gets a single notice with every pending invoice of"
+" their students, with the invoices attached."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/wizard/academic_order_wizard.py:0
+msgid "Academic orders for %(count)s student(s)"
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -366,6 +458,11 @@ msgstr ""
 #. module: academic_sale_subscription
 #: model:ir.model,name:academic_sale_subscription.model_res_partner
 msgid "Contact"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model,name:academic_sale_subscription.model_crm_lead2opportunity_partner
+msgid "Convert Lead to Opportunity (not in mass)"
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -528,7 +625,7 @@ msgid "Debt Free Certificates"
 msgstr ""
 
 #. module: academic_sale_subscription
-#: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard_line__description
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard_line__name
 msgid "Description"
 msgstr ""
 
@@ -550,6 +647,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_account_move_line__display_name
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_account_move_send__display_name
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_archive_family_debt_wizard__display_name
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead2opportunity_partner__display_name
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead__display_name
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead_family_member__display_name
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_mail_thread__display_name
@@ -566,6 +664,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_update_payment_responsible_partner_wizard__display_name
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_update_payment_responsible_wizard__display_name
 msgid "Display Name"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard_line__display_type
+msgid "Display Type"
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -738,6 +841,12 @@ msgid "Group"
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice
+msgid "Group invoice notice by payment responsible"
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,help:academic_sale_subscription.field_academic_reenrollment_wizard_line__target_group_id
 msgid ""
 "Group the students are re-enrolled into. Leave it empty to create it on the "
@@ -748,6 +857,35 @@ msgstr ""
 #: model:ir.model.fields,help:academic_sale_subscription.field_academic_reenrollment_wizard_move__target_group_id
 msgid ""
 "Group this student is re-enrolled into, instead of the one of the line."
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:mail.template,name:academic_sale_subscription.email_template_grouped_invoice_notice
+msgid "Grouped Invoice Notice - Send by Email"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice_template_id
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice_template_id
+#: model_terms:ir.ui.view,arch_db:academic_sale_subscription.res_config_settings_view_form_inherit
+msgid "Grouped Invoice Notice Template"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_account_bank_statement_line__grouped_invoice_notice_warned
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_account_move__grouped_invoice_notice_warned
+msgid "Grouped Invoice Notice Warned"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.actions.server,name:academic_sale_subscription.ir_cron_grouped_invoice_notice_ir_actions_server
+msgid "Grouped Invoice Notice by Payment Responsible"
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "Grouped invoice notice sent to %s."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -798,6 +936,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_account_move_line__id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_account_move_send__id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_archive_family_debt_wizard__id
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead2opportunity_partner__id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead__id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead_family_member__id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_mail_thread__id
@@ -1194,6 +1333,11 @@ msgid "Not payment responsible"
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields.selection,name:academic_sale_subscription.selection__academic_order_wizard_line__display_type__line_note
+msgid "Note"
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model_terms:sale.order.close.reason,retention_message:academic_sale_subscription.close_reason_academic
 msgid "Ofrecemos tutorías y programas de apoyo personalizado."
 msgstr ""
@@ -1523,6 +1667,12 @@ msgid "Registration Student Count"
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead2opportunity_partner__action
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead2opportunity_partner_mass__action
+msgid "Related Customer"
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_crm_lead_family_member__relationship_id
 msgid "Relationship"
 msgstr ""
@@ -1592,6 +1742,11 @@ msgid "Sales/Subscriptions to Update"
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields.selection,name:academic_sale_subscription.selection__academic_order_wizard_line__display_type__line_section
+msgid "Section"
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model_terms:sale.order.close.reason,retention_message:academic_sale_subscription.close_reason_disciplinary
 msgid "Segunda oportunidad"
 msgstr ""
@@ -1611,6 +1766,11 @@ msgstr ""
 #. module: academic_sale_subscription
 #: model_terms:ir.ui.view,arch_db:academic_sale_subscription.academic_reenrollment_wizard_form
 msgid "Send to Another Group"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard_line__sequence
+msgid "Sequence"
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -1809,11 +1969,21 @@ msgid "Te invitamos a considerar nuestros programas de nivel superior."
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields,help:academic_sale_subscription.field_academic_order_wizard_line__display_type
+msgid "Technical field for UX purpose."
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_params__template_id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard__template_id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard_line__template_id
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_reenrollment_wizard__template_id
 msgid "Template"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_academic_order_wizard_line__template_line_id
+msgid "Template Line"
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -1827,6 +1997,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/academic_sale_subscription/models/academic_group.py:0
 msgid "The capacity must be greater than 0."
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,help:academic_sale_subscription.field_account_bank_statement_line__grouped_invoice_notice_warned
+#: model:ir.model.fields,help:academic_sale_subscription.field_account_move__grouped_invoice_notice_warned
+msgid ""
+"The chatter already says the grouped invoice notice could not be sent, so "
+"the daily run does not repeat the note while the invoice stays unsent."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -1892,6 +2070,12 @@ msgid ""
 "The group closes its study plan, so the destination is looked up on the "
 "plans set as next. With more than one it cannot be guessed, and it is picked"
 " by hand."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "The grouped invoice notice was not sent: %s has no email address."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -1977,6 +2161,12 @@ msgstr ""
 msgid ""
 "These students are excluded because they have no active payment\n"
 "                                            responsible. Assign one and reopen the wizard to include them."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "These students failed: once fixed, run the wizard again for them."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -2234,6 +2424,11 @@ msgid "responsable del pago del alumno/a"
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:mail.template,subject:academic_sale_subscription.email_template_grouped_invoice_notice
+msgid "{{ object.env.company.name }}: aviso de facturación"
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model_terms:sale.order.close.reason,retention_message:academic_sale_subscription.close_reason_graduated
 msgid "¡Felicitaciones por tu graduación!"
 msgstr ""
@@ -2256,31 +2451,4 @@ msgstr ""
 #. module: academic_sale_subscription
 #: model_terms:sale.order.close.reason,retention_message:academic_sale_subscription.close_reason_family_relocation
 msgid "¿Te mudas lejos?"
-msgstr ""
-
-#. module: academic_sale_subscription
-#. odoo-python
-#: code:addons/academic_sale_subscription/models/res_partner.py:0
-msgid "%(count)s academic order(s) created."
-msgstr ""
-
-#. module: academic_sale_subscription
-#. odoo-python
-#: code:addons/academic_sale_subscription/wizard/academic_reenrollment_wizard.py:0
-msgid ""
-"%(orders)s re-enrollment order(s) will be created in the background: you "
-"will get a message when they are done. %(enrolled)s student(s) enrolled "
-"directly in %(groups)s group(s) (%(created_groups)s new next year group(s))."
-msgstr ""
-
-#. module: academic_sale_subscription
-#. odoo-python
-#: code:addons/academic_sale_subscription/wizard/academic_order_wizard.py:0
-msgid "Academic orders for %(count)s student(s)"
-msgstr ""
-
-#. module: academic_sale_subscription
-#. odoo-python
-#: code:addons/academic_sale_subscription/models/res_partner.py:0
-msgid "These students failed: once fixed, run the wizard again for them."
 msgstr ""
