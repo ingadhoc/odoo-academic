@@ -746,11 +746,6 @@ msgid "Payment Responsible"
 msgstr "Responsables de pago"
 
 #. module: academic
-#: model:ir.model.fields,field_description:academic.field_portal_wizard__portal_id
-msgid "Portal"
-msgstr "Portal"
-
-#. module: academic
 #: model:ir.module.category,name:academic.category_portal_academic
 msgid "Portal Academic"
 msgstr "Portal Académico"
