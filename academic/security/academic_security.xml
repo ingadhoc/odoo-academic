@@ -71,6 +71,7 @@
     <!-- Portal Student Group -->
     <record id="group_portal_student" model="res.groups">
         <field name="name">Student's Portal</field>
+        <field name="implied_ids" eval="[(4, ref('portal_backend.group_portal_backend'))]"/>
         <field name="privilege_id" ref="privilege_portal_academic"/>
         <field name="comment">Student's Portal members have specific access rights (such as record rules and restricted menus).
                 They usually do not belong to the usual odoo groups.</field>
@@ -78,7 +79,7 @@
 
     <record id="group_portal_parent" model="res.groups">
         <field name="name">Relative's Portal</field>
-        <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
+        <field name="implied_ids" eval="[(4, ref('portal_backend.group_portal_backend'))]"/>
         <field name="privilege_id" ref="privilege_portal_academic"/>
         <field name="comment">Parent's Portal members have specific access rights (such as record rules and restricted menus).
             They usually do not belong to the usual OpenERP groups.</field>
