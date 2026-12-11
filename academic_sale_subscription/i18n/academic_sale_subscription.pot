@@ -841,6 +841,13 @@ msgid "Group"
 msgstr ""
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice_date_from
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice_date_from
+#: model_terms:ir.ui.view,arch_db:academic_sale_subscription.res_config_settings_view_form_inherit
+msgid "Group Invoice Notice From"
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice
 msgid "Group invoice notice by payment responsible"
@@ -1004,6 +1011,15 @@ msgstr ""
 #. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_update_payment_responsible_line__invoice_ids
 msgid "Invoices"
+msgstr ""
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,help:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice_date_from
+#: model:ir.model.fields,help:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice_date_from
+msgid ""
+"Invoices issued before this date are left out of the grouped notice, so "
+"turning the setting on does not mail the whole history. It is set to the "
+"activation day and can be moved back."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -1774,6 +1790,13 @@ msgid "Sequence"
 msgstr ""
 
 #. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_company.py:0
+msgid ""
+"Set a grouped invoice notice template before grouping the invoice notice."
+msgstr ""
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_sale_order__show_update_end_date
 msgid "Show Update End Date"
 msgstr ""
@@ -2003,8 +2026,8 @@ msgstr ""
 #: model:ir.model.fields,help:academic_sale_subscription.field_account_bank_statement_line__grouped_invoice_notice_warned
 #: model:ir.model.fields,help:academic_sale_subscription.field_account_move__grouped_invoice_notice_warned
 msgid ""
-"The chatter already says the grouped invoice notice could not be sent, so "
-"the daily run does not repeat the note while the invoice stays unsent."
+"The chatter already says why the grouped invoice notice could not be sent, "
+"so the daily run does not repeat the note while the invoice stays unsent."
 msgstr ""
 
 #. module: academic_sale_subscription
@@ -2076,6 +2099,20 @@ msgstr ""
 #. odoo-python
 #: code:addons/academic_sale_subscription/models/res_partner.py:0
 msgid "The grouped invoice notice was not sent: %s has no email address."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "The grouped invoice notice was not sent: %s has no payment responsible."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid ""
+"The grouped invoice notice was not sent: the invoice pdf could not be "
+"generated."
 msgstr ""
 
 #. module: academic_sale_subscription
