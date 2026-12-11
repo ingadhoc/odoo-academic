@@ -886,6 +886,13 @@ msgid "Group"
 msgstr "Grupo"
 
 #. module: academic_sale_subscription
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice_date_from
+#: model:ir.model.fields,field_description:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice_date_from
+#: model_terms:ir.ui.view,arch_db:academic_sale_subscription.res_config_settings_view_form_inherit
+msgid "Group Invoice Notice From"
+msgstr "Aviso de Facturación Agrupado Desde"
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice
 msgid "Group invoice notice by payment responsible"
@@ -1051,6 +1058,18 @@ msgstr "Facturar suscripciones con total cero"
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_update_payment_responsible_line__invoice_ids
 msgid "Invoices"
 msgstr "Facturas"
+
+#. module: academic_sale_subscription
+#: model:ir.model.fields,help:academic_sale_subscription.field_res_company__academic_grouped_invoice_notice_date_from
+#: model:ir.model.fields,help:academic_sale_subscription.field_res_config_settings__academic_grouped_invoice_notice_date_from
+msgid ""
+"Invoices issued before this date are left out of the grouped notice, so "
+"turning the setting on does not mail the whole history. It is set to the "
+"activation day and can be moved back."
+msgstr ""
+"Las facturas emitidas antes de esta fecha quedan fuera del aviso agrupado, "
+"así que activar el ajuste no manda todo el historial. Se completa con el día "
+"de activación y se puede mover hacia atrás."
 
 #. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_update_payment_responsible_partner_wizard__invoice_ids
@@ -1842,6 +1861,15 @@ msgid "Sequence"
 msgstr "Secuencia"
 
 #. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_company.py:0
+msgid ""
+"Set a grouped invoice notice template before grouping the invoice notice."
+msgstr ""
+"Configure una plantilla del aviso de facturación agrupado antes de agrupar "
+"el aviso de facturación."
+
+#. module: academic_sale_subscription
 #: model:ir.model.fields,field_description:academic_sale_subscription.field_sale_order__show_update_end_date
 msgid "Show Update End Date"
 msgstr "Mostrar actualizar fecha de fin"
@@ -2080,8 +2108,8 @@ msgstr "La capacidad tiene que ser mayor que 0"
 #: model:ir.model.fields,help:academic_sale_subscription.field_account_bank_statement_line__grouped_invoice_notice_warned
 #: model:ir.model.fields,help:academic_sale_subscription.field_account_move__grouped_invoice_notice_warned
 msgid ""
-"The chatter already says the grouped invoice notice could not be sent, so "
-"the daily run does not repeat the note while the invoice stays unsent."
+"The chatter already says why the grouped invoice notice could not be sent, "
+"so the daily run does not repeat the note while the invoice stays unsent."
 msgstr ""
 "La factura ya tiene la nota que dice que el aviso de facturación agrupado "
 "no se pudo enviar, así que la corrida diaria no la repite mientras la "
@@ -2179,6 +2207,24 @@ msgid "The grouped invoice notice was not sent: %s has no email address."
 msgstr ""
 "No se envió el aviso de facturación agrupado: %s no tiene dirección de "
 "email."
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "The grouped invoice notice was not sent: %s has no payment responsible."
+msgstr ""
+"No se envió el aviso de facturación agrupado: %s no tiene responsable de "
+"pago."
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid ""
+"The grouped invoice notice was not sent: the invoice pdf could not be "
+"generated."
+msgstr ""
+"No se envió el aviso de facturación agrupado: no se pudo generar el pdf de "
+"la factura."
 
 #. module: academic_sale_subscription
 #. odoo-python
