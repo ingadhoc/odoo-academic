@@ -10,13 +10,14 @@ class ResCompanyInterest(models.Model):
     _inherit = "res.company.interest"
 
     def _search_last_journal_for_partner(self, partner, debt):
-        partner = debt["partner_id"]
+        partner = debt.get("partner_id") or partner
         res = super()._search_last_journal_for_partner(partner=partner, debt=debt)
         return res
 
     def _prepare_interest_invoice(self, partner, debt, to_date, journal):
-        student = partner
-        partner = debt["partner_id"]
+        # only our own _calculate_debts keys the debt by student and adds the payer
+        student = partner if "partner_id" in debt else self.env["res.partner"]
+        partner = debt.get("partner_id") or partner
         res = super()._prepare_interest_invoice(partner, debt, to_date, journal)
         if res:
             res.update(
