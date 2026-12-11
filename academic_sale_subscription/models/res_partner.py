@@ -4,9 +4,10 @@
 ##############################################################################
 import copy
 import logging
+from collections import defaultdict
 
 from markupsafe import Markup, escape
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -70,6 +71,185 @@ class ResPartner(models.Model):
         )
         responsible_with_debt = unpaid_invoices.mapped("partner_id")
         return students.filtered(lambda s: s.payment_responsible_ids & responsible_with_debt)
+
+    @api.model
+    def _cron_send_grouped_invoice_notice(self):
+        for company in self.env["res.company"].search([("academic_grouped_invoice_notice", "=", True)]):
+            self.with_company(company)._send_grouped_invoice_notice()
+
+    @api.model
+    def _get_grouped_invoice_notice_domain(self):
+        company = self.env.company
+        return [
+            ("company_id", "=", company.id),
+            ("move_type", "=", "out_invoice"),
+            ("state", "=", "posted"),
+            ("is_move_sent", "=", False),
+            ("student_id", "!=", False),
+            ("payment_state", "in", ["not_paid", "partial"]),
+            ("invoice_date", ">=", company.academic_grouped_invoice_notice_date_from),
+        ]
+
+    @api.model
+    def _get_grouped_invoice_notice_batch_size(self):
+        """Invoices per run. Every one of them renders a pdf, so the first run of a school with history
+        behind it would otherwise generate them all in a single transaction."""
+        return int(
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("academic_sale_subscription.grouped_invoice_notice_batch_size", 200)
+        )
+
+    def _get_grouped_invoice_notice_moves(self):
+        """Invoices of this notice. The mail template only displays what this method returns."""
+        self.ensure_one()
+        return self.env["account.move"].browse(self.env.context.get("grouped_invoice_notice_move_ids", []))
+
+    def _get_grouped_invoice_notice_total_due(self):
+        """What the students of this responsible still owe, including what is not in this notice. Invoices are
+        billed to a single responsible, but every responsible of a student sees the whole debt."""
+        self.ensure_one()
+        moves = self.env["account.move"].search(
+            [
+                ("company_id", "=", self.env.company.id),
+                ("student_id.payment_responsible_ids", "in", self.ids),
+                ("move_type", "in", ["out_invoice", "out_refund"]),
+                ("state", "=", "posted"),
+                ("payment_state", "in", ["not_paid", "partial"]),
+            ]
+        )
+        return sum(moves.mapped("amount_residual_signed"))
+
+    @api.model
+    def _post_grouped_invoice_notice_warnings(self, bodies_by_move):
+        """The invoice stays unsent, so the cron takes it again every day: only the first run notes it."""
+        for move, body in bodies_by_move.items():
+            if move.grouped_invoice_notice_warned:
+                continue
+            move.message_post(body=body, subtype_xmlid="mail.mt_note")
+            move.grouped_invoice_notice_warned = True
+
+    @api.model
+    def _group_invoice_notice_moves(self, moves):
+        """Split the invoices into the ones each responsible gets and the ones nobody can be mailed for."""
+        moves_by_responsible = defaultdict(lambda: self.env["account.move"])
+        orphan_moves = self.env["account.move"]
+        for move in moves:
+            if not move.student_id.payment_responsible_ids:
+                orphan_moves |= move
+                continue
+            for responsible in move.student_id.payment_responsible_ids:
+                moves_by_responsible[responsible] |= move
+        # A student with no payment responsible used to be mailed to the invoice partner: say it out loud
+        self._post_grouped_invoice_notice_warnings(
+            {
+                move: self.env._(
+                    "The grouped invoice notice was not sent: %s has no payment responsible.",
+                    move.student_id.display_name,
+                )
+                for move in orphan_moves
+            }
+        )
+
+        unreachable_by_move = defaultdict(lambda: self.env["res.partner"])
+        for responsible in [responsible for responsible in moves_by_responsible if not responsible.email]:
+            for move in moves_by_responsible.pop(responsible):
+                unreachable_by_move[move] |= responsible
+        self._post_grouped_invoice_notice_warnings(
+            {
+                move: self.env._(
+                    "The grouped invoice notice was not sent: %s has no email address.",
+                    ", ".join(responsibles.mapped("display_name")),
+                )
+                for move, responsibles in unreachable_by_move.items()
+            }
+        )
+        return moves_by_responsible
+
+    @api.model
+    def _take_grouped_invoice_notice_batch(self, moves_by_responsible):
+        """Whole responsibles up to the batch size, so nobody gets their notice split in two days."""
+        batch_size = self._get_grouped_invoice_notice_batch_size()
+        batch = {}
+        taken = 0
+        for responsible, responsible_moves in moves_by_responsible.items():
+            if taken and taken + len(responsible_moves) > batch_size:
+                break
+            batch[responsible] = responsible_moves
+            taken += len(responsible_moves)
+        return batch
+
+    @api.model
+    def _send_grouped_invoice_notice(self):
+        company = self.env.company
+        template = company.academic_grouped_invoice_notice_template_id
+        if not template:
+            _logger.warning("No grouped invoice notice template set on company %s, skipping it.", company.display_name)
+            return
+        if not company.academic_grouped_invoice_notice_date_from:
+            # the domain filters by it: an empty date would quietly leave every invoice out
+            _logger.warning("No grouped invoice notice date set on company %s, skipping it.", company.display_name)
+            return
+        moves = self.env["account.move"].search(self._get_grouped_invoice_notice_domain())
+        if not moves:
+            return
+
+        moves_by_responsible = self._group_invoice_notice_moves(moves)
+        if not moves_by_responsible:
+            return
+        batch = self._take_grouped_invoice_notice_batch(moves_by_responsible)
+        responsibles_left = len(moves_by_responsible) - len(batch)
+
+        # The legal PDF comes from Odoo's own sending mechanism; the manual method generates and links it
+        # without mailing one invoice at a time. One call for every invoice going out, because Odoo renders
+        # the pdfs in batches and a call per responsible would render a batch for each of them.
+        to_notice = self.env["account.move"].union(*batch.values())
+        self.env["account.move.send"]._generate_and_send_invoices(
+            to_notice, allow_raising=False, allow_fallback_pdf=True, sending_methods={"manual"}
+        )
+        # The proforma fallback is never linked to the move, so those invoices would go out with no pdf
+        without_pdf = to_notice.filtered(lambda move: not move.invoice_pdf_report_id)
+        if without_pdf:
+            self._post_grouped_invoice_notice_warnings(
+                {
+                    move: self.env._("The grouped invoice notice was not sent: the invoice pdf could not be generated.")
+                    for move in without_pdf
+                }
+            )
+            for responsible in list(batch):
+                batch[responsible] -= without_pdf
+                if not batch[responsible]:
+                    del batch[responsible]
+
+        for responsible, responsible_moves in batch.items():
+            # One responsible failing would otherwise roll back every notice of the run
+            try:
+                with self.env.cr.savepoint():
+                    responsible._send_grouped_invoice_notice_mail(template, responsible_moves)
+            except Exception:
+                self.env.invalidate_all()
+                _logger.exception("Could not send the grouped invoice notice to partner %s.", responsible.id)
+
+        if responsibles_left:
+            self.env.ref("academic_sale_subscription.ir_cron_grouped_invoice_notice").sudo()._trigger()
+
+    def _send_grouped_invoice_notice_mail(self, template, moves):
+        self.ensure_one()
+        # A copy of each pdf, so that deleting the notice mail never reaches the invoice attachment
+        attachments = self.env["ir.attachment"].create(
+            [
+                {"name": attachment.name, "raw": attachment.raw, "mimetype": attachment.mimetype}
+                for attachment in self.env["account.move.send"]._get_invoice_extra_attachments(moves)
+            ]
+        )
+        template.with_context(grouped_invoice_notice_move_ids=moves.ids).send_mail(
+            self.id, email_values={"attachment_ids": attachments.ids}
+        )
+        # Odoo only marks the move when it creates the pdf, so a move that already had one would be noticed again
+        moves.is_move_sent = True
+        body = self.env._("Grouped invoice notice sent to %s.", self.display_name)
+        for move in moves:
+            move.message_post(body=body, subtype_xmlid="mail.mt_note")
 
     def action_archive(self):
         if not self.env.context.get("skip_debt_check"):
