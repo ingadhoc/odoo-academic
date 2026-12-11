@@ -20,7 +20,12 @@
                             <field
                                 name="academic_grouped_invoice_notice_template_id"
                                 class="o_light_label"
+                                required="academic_grouped_invoice_notice"
                                 placeholder="Grouped Invoice Notice Template"/>
+                        </div>
+                        <div class="mt16">
+                            <label for="academic_grouped_invoice_notice_date_from" class="o_light_label"/>
+                            <field name="academic_grouped_invoice_notice_date_from" class="o_light_label"/>
                         </div>
                     </div>
                 </setting>

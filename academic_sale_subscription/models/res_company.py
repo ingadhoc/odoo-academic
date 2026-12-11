@@ -20,7 +20,42 @@ class ResCompany(models.Model):
         "mail.template",
         string="Grouped Invoice Notice Template",
         domain="[('model', '=', 'res.partner')]",
+        default=lambda self: self.env.ref(
+            "academic_sale_subscription.email_template_grouped_invoice_notice", raise_if_not_found=False
+        ),
     )
+    academic_grouped_invoice_notice_date_from = fields.Date(
+        string="Group Invoice Notice From",
+        help="Invoices issued before this date are left out of the grouped notice, so turning the setting on "
+        "does not mail the whole history. It is set to the activation day and can be moved back.",
+    )
+
+    @api.constrains("academic_grouped_invoice_notice", "academic_grouped_invoice_notice_template_id")
+    def _check_grouped_invoice_notice_template(self):
+        """Without the template the notice silently stops sending academic invoices."""
+        if self.filtered(
+            lambda c: c.academic_grouped_invoice_notice and not c.academic_grouped_invoice_notice_template_id
+        ):
+            raise UserError(self.env._("Set a grouped invoice notice template before grouping the invoice notice."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        companies = super().create(vals_list)
+        companies._set_grouped_invoice_notice_date_from()
+        return companies
+
+    def write(self, vals):
+        res = super().write(vals)
+        if vals.get("academic_grouped_invoice_notice"):
+            self._set_grouped_invoice_notice_date_from()
+        return res
+
+    def _set_grouped_invoice_notice_date_from(self):
+        """The cut-off date defaults to the activation day: what was invoiced before went out as it used to."""
+        today = fields.Date.context_today(self)
+        for company in self:
+            if company.academic_grouped_invoice_notice and not company.academic_grouped_invoice_notice_date_from:
+                company.academic_grouped_invoice_notice_date_from = today
 
     @api.constrains("require_student_on_invoices")
     def _check_invoices_with_student(self):

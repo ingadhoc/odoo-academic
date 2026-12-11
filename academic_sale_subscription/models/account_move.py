@@ -23,8 +23,8 @@ class AccountMove(models.Model):
     require_student_on_invoices = fields.Boolean(related="company_id.require_student_on_invoices")
     grouped_invoice_notice_warned = fields.Boolean(
         copy=False,
-        help="The chatter already says the grouped invoice notice could not be sent, so the daily run does "
-        "not repeat the note while the invoice stays unsent.",
+        help="The chatter already says why the grouped invoice notice could not be sent, so the daily run "
+        "does not repeat the note while the invoice stays unsent.",
     )
     is_academic_sale = fields.Boolean(compute="_compute_is_academic_sale")
 

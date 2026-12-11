@@ -40,6 +40,11 @@ To configure this module, you need to:
    mail, once a day, with the pending invoices of their students, the detail per student, the total of the
    notice, the total due, a link to the portal and the invoices attached. Set the hour of that scheduled
    action after the recurring invoicing one.
+#. "Group Invoice Notice From" keeps the history out of the first run: it is set to the day the setting is
+   enabled, and only invoices issued from that date on enter the notice. Invoices already paid never enter.
+   Each run takes whole responsibles up to 200 invoices, set by the
+   ``academic_sale_subscription.grouped_invoice_notice_batch_size`` system parameter, and triggers itself
+   again while there are responsibles left.
 
 Usage
 =====

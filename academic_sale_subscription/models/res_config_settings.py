@@ -16,3 +16,7 @@ class ResConfigSettings(models.TransientModel):
         related="company_id.academic_grouped_invoice_notice_template_id",
         readonly=False,
     )
+    academic_grouped_invoice_notice_date_from = fields.Date(
+        related="company_id.academic_grouped_invoice_notice_date_from",
+        readonly=False,
+    )
