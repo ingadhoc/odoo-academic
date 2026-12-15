@@ -10,19 +10,21 @@ class ResCompanyInterest(models.Model):
     _inherit = "res.company.interest"
 
     def _search_last_journal_for_partner(self, partner, debt):
-        partner = debt["partner_id"]
-        res = super()._search_last_journal_for_partner(partner=partner, debt=debt)
-        return res
+        # an academic debt is grouped by student and carries the payment responsible, who is the one billed
+        return super()._search_last_journal_for_partner(partner=debt.get("partner_id") or partner, debt=debt)
 
     def _prepare_interest_invoice(self, partner, debt, to_date, journal):
+        responsible = debt.get("partner_id")
+        if not responsible:
+            # a debt that did not come from _calculate_debts is not grouped by student: nothing to add
+            return super()._prepare_interest_invoice(partner, debt, to_date, journal)
         student = partner
-        partner = debt["partner_id"]
-        res = super()._prepare_interest_invoice(partner, debt, to_date, journal)
+        res = super()._prepare_interest_invoice(responsible, debt, to_date, journal)
         if res:
             res.update(
                 {
                     "student_id": student.id,
-                    "partner_id": partner.id,
+                    "partner_id": responsible.id,
                 }
             )
         return res
