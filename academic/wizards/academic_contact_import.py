@@ -2,6 +2,7 @@
 # For copyright and license notices, see __manifest__.py file in module root
 # directory
 ##############################################################################
+import os
 import re
 import unicodedata
 
@@ -11,6 +12,14 @@ from odoo.exceptions import UserError
 COL_SURNAME, COL_STUDENT, COL_STUDENT_DNI, COL_STUDENT_TAGS = 0, 1, 2, 3
 COL_PARENT, COL_RELATION, COL_ROLES, COL_PARENT_DNI, COL_PARENT_AFIP, COL_EMAIL, COL_PHONE = 4, 5, 6, 7, 8, 9, 10
 COL_LINKS_BY_STUDENT = 11
+
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+FILE_TYPES = {
+    ".csv": "text/csv",
+    ".ods": "application/vnd.oasis.opendocument.spreadsheet",
+    ".xls": "application/vnd.ms-excel",
+    ".xlsx": XLSX_TYPE,
+}
 
 ALLOWED_RELATIONS = ["Padre/Madre", "Pariente", "Abuelo/a", "Otro"]
 
@@ -107,12 +116,15 @@ class AcademicContactImport(models.TransientModel):
     def _read_rows(self):
         if not self.file:
             raise UserError(self.env._("Please upload a spreadsheet."))
+        file_name = self.filename or "import.xlsx"
         importer = self.env["base_import.import"].create(
             {
                 "res_model": "res.partner",
                 "file": self.file,
-                "file_name": self.filename or "import.xlsx",
-                "file_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "file_name": file_name,
+                # the type follows the extension: announcing xlsx for every file makes
+                # base_import try to unzip a csv and log a warning before falling back
+                "file_type": FILE_TYPES.get(os.path.splitext(file_name)[1].lower(), XLSX_TYPE),
             }
         )
         try:
