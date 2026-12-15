@@ -23,9 +23,14 @@ class ResPartner(models.Model):
 
     def _compute_current_subscription(self):
         for rec in self:
+            # a partner being edited in a form is a NewId, which a domain does not take
+            partner_id = rec._origin.id
+            if not partner_id:
+                rec.current_subscription_ids = False
+                continue
             rec.current_subscription_ids = (
                 self.env["sale.order.line"]
-                .search([("order_partner_id", "=", rec.id), ("order_id.subscription_state", "=", "3_progress")])
+                .search([("order_partner_id", "=", partner_id), ("order_id.subscription_state", "=", "3_progress")])
                 .filtered(
                     lambda line: not line.order_id.end_date
                     or (line.order_id.next_invoice_date and line.order_id.next_invoice_date < line.order_id.end_date)
