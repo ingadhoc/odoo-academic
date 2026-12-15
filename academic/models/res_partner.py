@@ -224,7 +224,7 @@ class ResPartner(models.Model):
             if rec.self_payment_responsible and not rec.parent_id and rec.vat:
                 rec.identification_number = rec.vat
 
-    @api.depends("parent_id")
+    @api.depends("parent_id", "partner_type")
     def _compute_company_id(self):
         """
         Si soy parte de una compañía (o familia, es campo "parent_id"), queremos que todos los childs tengan misma company
@@ -239,7 +239,14 @@ class ResPartner(models.Model):
             # tendríamos error de instalación de registros demo.
             return
         for rec in self:
-            rec.company_id = rec.parent_id.company_id or rec.env.company
+            if rec.parent_id:
+                # keep the fallback: the parent company may not be resolved yet on create
+                rec.company_id = rec.parent_id.company_id or rec.env.company
+            elif rec.partner_type:
+                rec.company_id = rec.env.company
+            else:
+                # not an academic contact: keep whatever it has, as odoo leaves it shared
+                rec.company_id = rec.company_id
 
     def _onchange_company_id(self):
         # anulamos el onchange nativo de odoo porque ahora lo hicimos compute
