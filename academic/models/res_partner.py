@@ -246,7 +246,26 @@ class ResPartner(models.Model):
             # tendríamos error de instalación de registros demo.
             return
         for rec in self:
+<<<<<<< 120fd4b0696fd0afaaf47ffd1e59dacd1e431a18
             rec.company_id = rec.parent_id.company_id or rec.env.company
+||||||| 7d0fbaea8c41918b8215c577f5eb231d9679c228
+            if rec.parent_id:
+                rec.company_id = rec.parent_id.company_id
+            elif rec.partner_type:
+                rec.company_id = rec.env.company
+            else:
+                # not an academic contact: keep whatever it has, as odoo leaves it shared
+                rec.company_id = rec.company_id
+=======
+            if rec.parent_id:
+                # keep the fallback: the parent company may not be resolved yet on create
+                rec.company_id = rec.parent_id.company_id or rec.env.company
+            elif rec.partner_type:
+                rec.company_id = rec.env.company
+            else:
+                # not an academic contact: keep whatever it has, as odoo leaves it shared
+                rec.company_id = rec.company_id
+>>>>>>> a1e904e752be400ced8da9808152a341472accca
 
     def _onchange_company_id(self):
         # anulamos el onchange nativo de odoo porque ahora lo hicimos compute
