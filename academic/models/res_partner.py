@@ -247,7 +247,8 @@ class ResPartner(models.Model):
             return
         for rec in self:
             if rec.parent_id:
-                rec.company_id = rec.parent_id.company_id
+                # keep the fallback: the parent company may not be resolved yet on create
+                rec.company_id = rec.parent_id.company_id or rec.env.company
             elif rec.partner_type:
                 rec.company_id = rec.env.company
             else:
