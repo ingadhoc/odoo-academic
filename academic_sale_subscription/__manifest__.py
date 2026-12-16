@@ -2,7 +2,7 @@
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 {
     "name": "Academic Sale Subscription",
-    "version": "20.0.1.2.0",
+    "version": "20.0.1.3.0",
     "sequence": 14,
     "summary": "",
     "author": "ADHOC SA",
