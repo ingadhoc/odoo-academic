@@ -26,6 +26,19 @@
         </field>
     </record>
 
+    <!-- On students, parent_id is the family, so the base "Company" group by is misleading -->
+    <record id="view_academic_student_filter" model="ir.ui.view">
+        <field name="name">academic.student.select</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="view_academic_partner_filter"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <filter name="group_company" position="attributes">
+                <attribute name="string">Family</attribute>
+            </filter>
+        </field>
+    </record>
+
     <record id="view_academic_partner_form" model="ir.ui.view">
         <field name="name">academic.partner.form</field>
         <field name="model">res.partner</field>
@@ -248,7 +261,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="view_id" ref=""/>
-        <field name="search_view_id" ref="academic.view_academic_partner_filter"/>
+        <field name="search_view_id" ref="academic.view_academic_student_filter"/>
         <field name="context">{'default_partner_type':'student', 'show_login':True}</field>
         <field name="domain">[('partner_type','=','student')]</field>
     </record>
@@ -258,7 +271,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="view_id" ref=""/>
-        <field name="search_view_id" ref="academic.view_academic_partner_filter"/>
+        <field name="search_view_id" ref="academic.view_academic_student_filter"/>
         <field name="context">{'default_partner_type':'student', 'show_login':True}</field>
         <field name="domain">[('company_id','=',id),('partner_type','=','student')]</field>
     </record>
