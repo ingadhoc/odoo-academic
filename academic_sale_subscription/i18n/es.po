@@ -2203,6 +2203,14 @@ msgstr ""
 #. module: academic_sale_subscription
 #. odoo-python
 #: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "The grouped invoice notice could not be sent: the next run retries it."
+msgstr ""
+"No se pudo enviar el aviso de facturación agrupado: la próxima corrida lo "
+"reintenta."
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
 msgid "The grouped invoice notice was not sent: %s has no email address."
 msgstr ""
 "No se envió el aviso de facturación agrupado: %s no tiene dirección de "

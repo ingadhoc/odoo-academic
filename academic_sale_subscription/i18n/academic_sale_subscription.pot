@@ -2098,6 +2098,12 @@ msgstr ""
 #. module: academic_sale_subscription
 #. odoo-python
 #: code:addons/academic_sale_subscription/models/res_partner.py:0
+msgid "The grouped invoice notice could not be sent: the next run retries it."
+msgstr ""
+
+#. module: academic_sale_subscription
+#. odoo-python
+#: code:addons/academic_sale_subscription/models/res_partner.py:0
 msgid "The grouped invoice notice was not sent: %s has no email address."
 msgstr ""
 
