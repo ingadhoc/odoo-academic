@@ -159,6 +159,8 @@ class ResPartner(models.Model):
         for responsible in [responsible for responsible in moves_by_responsible if not responsible.email]:
             for move in moves_by_responsible.pop(responsible):
                 unreachable_by_move[move] |= responsible
+        # An invoice another responsible does get is not unsent: only note the ones nobody can be mailed for
+        reachable_moves = self.env["account.move"].union(*moves_by_responsible.values())
         self._post_grouped_invoice_notice_warnings(
             {
                 move: self.env._(
@@ -166,21 +168,39 @@ class ResPartner(models.Model):
                     ", ".join(responsibles.mapped("display_name")),
                 )
                 for move, responsibles in unreachable_by_move.items()
+                if move not in reachable_moves
             }
         )
         return moves_by_responsible
 
     @api.model
+    def _group_invoice_notice_families(self, moves_by_responsible):
+        """The responsibles tied together by a shared invoice, with the invoices of the whole group."""
+        families = []
+        for responsible, moves in moves_by_responsible.items():
+            family, family_moves, apart = [responsible], moves, []
+            for other_family, other_moves in families:
+                if other_moves & family_moves:
+                    family, family_moves = family + other_family, family_moves | other_moves
+                else:
+                    apart.append((other_family, other_moves))
+            families = apart + [(family, family_moves)]
+        return families
+
+    @api.model
     def _take_grouped_invoice_notice_batch(self, moves_by_responsible):
-        """Whole responsibles up to the batch size, so nobody gets their notice split in two days."""
+        """Whole families up to the batch size, so nobody gets their notice split in two days. Cutting
+        between two responsibles of the same student would leave the second one with the invoices already
+        marked as sent, and the first run would be the only notice they ever get."""
         batch_size = self._get_grouped_invoice_notice_batch_size()
         batch = {}
         taken = 0
-        for responsible, responsible_moves in moves_by_responsible.items():
-            if taken and taken + len(responsible_moves) > batch_size:
+        for family, family_moves in self._group_invoice_notice_families(moves_by_responsible):
+            if taken and taken + len(family_moves) > batch_size:
                 break
-            batch[responsible] = responsible_moves
-            taken += len(responsible_moves)
+            for responsible in family:
+                batch[responsible] = moves_by_responsible[responsible]
+            taken += len(family_moves)
         return batch
 
     @api.model
@@ -225,6 +245,7 @@ class ResPartner(models.Model):
                 if not batch[responsible]:
                     del batch[responsible]
 
+        sent_moves = failed_moves = self.env["account.move"]
         for responsible, responsible_moves in batch.items():
             # One responsible failing would otherwise roll back every notice of the run
             try:
@@ -233,8 +254,24 @@ class ResPartner(models.Model):
             except Exception:
                 self.env.invalidate_all()
                 _logger.exception("Could not send the grouped invoice notice to partner %s.", responsible.id)
+                failed_moves |= responsible_moves
+            else:
+                sent_moves |= responsible_moves
 
-        if responsibles_left:
+        # Odoo marks the invoice when it renders the pdf, before the savepoint, so a notice that failed
+        # would leave it sent with no mail behind it. One another responsible did get stays sent: retrying
+        # it every day would mail them the same notice over and over.
+        if unsent_moves := failed_moves - sent_moves:
+            unsent_moves.is_move_sent = False
+            self._post_grouped_invoice_notice_warnings(
+                {
+                    move: self.env._("The grouped invoice notice could not be sent: the next run retries it.")
+                    for move in unsent_moves
+                }
+            )
+
+        # Only if this run sent something: otherwise a failure that repeats would retrigger the cron forever
+        if responsibles_left and sent_moves:
             self.env.ref("academic_sale_subscription.ir_cron_grouped_invoice_notice").sudo()._trigger()
 
     def _send_grouped_invoice_notice_mail(self, template, moves):
@@ -243,7 +280,10 @@ class ResPartner(models.Model):
         attachments = self.env["ir.attachment"].create(
             [
                 {"name": attachment.name, "raw": attachment.raw, "mimetype": attachment.mimetype}
-                for attachment in self.env["account.move.send"]._get_invoice_extra_attachments(moves)
+                # One at a time: the hook is written for a single invoice, and a localization override
+                # reading a simple field on several of them would break the whole notice
+                for move in moves
+                for attachment in self.env["account.move.send"]._get_invoice_extra_attachments(move)
             ]
         )
         template.with_context(grouped_invoice_notice_move_ids=moves.ids).send_mail(
