@@ -2,7 +2,13 @@
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl).
 {
     "name": "Academic Sale Subscription",
+<<<<<<< 795b68995d10ad4f0650cc7d8a19845b07aace89
     "version": "20.0.1.3.0",
+||||||| 07e9b8c5640c87d33ea932a4f7086a91074f9d81
+    "version": "19.0.1.22.0",
+=======
+    "version": "19.0.1.23.0",
+>>>>>>> 6ecce13e9df147ba3d594d0fbd4529b642406dcc
     "sequence": 14,
     "summary": "",
     "author": "ADHOC SA",
@@ -31,6 +37,7 @@
         "report/report_data.xml",
         "report/report_debt_free_certificate.xml",
         "data/mail_template.xml",
+        "data/ir_cron.xml",
         "wizard/academic_order_wizard_views.xml",
         "wizard/academic_reenrollment_wizard_views.xml",
         "wizard/archive_family_debt_wizard_views.xml",
