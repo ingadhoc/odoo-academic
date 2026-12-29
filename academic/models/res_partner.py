@@ -193,9 +193,38 @@ class ResPartner(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         partners = super().create(vals_list)
+        students = partners | partners.student_ids
         # the form sends the students' links empty, so the compute does not run on its own
-        partners.student_ids._compute_student_links()
+        students._compute_student_links()
+        students._seed_links_from_family()
         return partners
+
+    def _seed_links_from_family(self):
+        """Give a new student the family links once, when the family keeps them per student.
+
+        The compute leaves those students alone, because from then on each one keeps its own
+        links; but a student that never had any has to start from what the family has.
+        """
+        for rec in self.filtered(
+            lambda x: x.partner_type == "student"
+            and x.parent_id
+            and x.parent_links_by_student
+            and not x.student_link_ids
+        ):
+            rec.student_link_ids = [
+                (
+                    0,
+                    0,
+                    {
+                        "partner_id": link.partner_id.id,
+                        "relationship_id": link.relationship_id.id,
+                        "note": link.note,
+                        "role_ids": [(6, 0, link.role_ids.ids)],
+                        "sequence": link.sequence,
+                    },
+                )
+                for link in rec.parent_id.student_link_ids
+            ]
 
     @api.constrains("company_id", "partner_type", "parent_id", "self_payment_responsible")
     def _check_family_configured(self):

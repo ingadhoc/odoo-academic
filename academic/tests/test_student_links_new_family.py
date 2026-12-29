@@ -139,3 +139,53 @@ class TestStudentLinksNewFamily(TransactionCase):
         self.assertEqual(student.student_link_ids.partner_id, self.contact)
         self.assertEqual(student.student_link_ids.role_ids, self.paying_role | self.other_role)
         self.assertEqual(student.payment_responsible_ids, self.contact)
+
+    def test_03_student_added_with_links_by_student_starts_from_the_family(self):
+        """With the links kept per student, a new student still starts from the family ones."""
+        family = self.env["res.partner"].create(
+            {
+                "name": "Test New Family",
+                "partner_type": "family",
+                "is_company": True,
+                "links_by_student": True,
+                "student_ids": [Command.create({"name": "Test New Family Student", "partner_type": "student"})],
+                "student_link_ids": [
+                    Command.create(
+                        {
+                            "partner_id": self.contact.id,
+                            "relationship_id": self.relationship.id,
+                            "role_ids": [Command.set((self.paying_role | self.other_role).ids)],
+                        }
+                    )
+                ],
+            }
+        )
+
+        student = family.student_ids
+        self.assertEqual(student.student_link_ids.partner_id, self.contact)
+        self.assertEqual(student.student_link_ids.role_ids, self.paying_role | self.other_role)
+
+    def test_04_student_added_to_a_saved_family_that_keeps_links_per_student(self):
+        family = self.env["res.partner"].create(
+            {
+                "name": "Test New Family",
+                "partner_type": "family",
+                "is_company": True,
+                "links_by_student": True,
+                "student_link_ids": [
+                    Command.create(
+                        {
+                            "partner_id": self.contact.id,
+                            "relationship_id": self.relationship.id,
+                            "role_ids": [Command.set(self.paying_role.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+
+        family.write({"student_ids": [Command.create({"name": "Test New Family Student", "partner_type": "student"})]})
+
+        student = family.student_ids
+        self.assertEqual(student.student_link_ids.partner_id, self.contact)
+        self.assertEqual(student.student_link_ids.role_ids, self.paying_role)
