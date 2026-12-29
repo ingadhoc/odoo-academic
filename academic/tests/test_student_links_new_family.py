@@ -48,6 +48,9 @@ class TestStudentLinksNewFamily(TransactionCase):
         cls.contact = cls.env["res.partner"].create(
             {"name": "Test New Family Contact", "partner_type": "parent", "vat": "20333333334"}
         )
+        cls.other_contact = cls.env["res.partner"].create(
+            {"name": "Test New Family Other Contact", "partner_type": "parent", "vat": "20444444445"}
+        )
 
     def _link_values(self, role_commands):
         return {
@@ -185,6 +188,119 @@ class TestStudentLinksNewFamily(TransactionCase):
         )
 
         family.write({"student_ids": [Command.create({"name": "Test New Family Student", "partner_type": "student"})]})
+
+        student = family.student_ids
+        self.assertEqual(student.student_link_ids.partner_id, self.contact)
+        self.assertEqual(student.student_link_ids.role_ids, self.paying_role)
+
+    def test_05_student_contact_and_the_tick_in_the_same_save(self):
+        """The contact arrives in the same save: the student has to get that one, not the old ones."""
+        family = self.env["res.partner"].create(
+            {"name": "Test New Family", "partner_type": "family", "is_company": True}
+        )
+
+        family.write(
+            {
+                "links_by_student": True,
+                "student_ids": [Command.create({"name": "Test New Family Student", "partner_type": "student"})],
+                "student_link_ids": [
+                    Command.create(
+                        {
+                            "partner_id": self.contact.id,
+                            "relationship_id": self.relationship.id,
+                            "role_ids": [Command.set((self.paying_role | self.other_role).ids)],
+                        }
+                    )
+                ],
+            }
+        )
+
+        student = family.student_ids
+        self.assertEqual(student.student_link_ids.partner_id, self.contact)
+        self.assertEqual(student.student_link_ids.role_ids, self.paying_role | self.other_role)
+
+    def _family_keeping_links_per_student(self, roles):
+        return self.env["res.partner"].create(
+            {
+                "name": "Test New Family",
+                "partner_type": "family",
+                "is_company": True,
+                "links_by_student": True,
+                "student_link_ids": [
+                    Command.create(
+                        {
+                            "partner_id": self.contact.id,
+                            "relationship_id": self.relationship.id,
+                            "role_ids": [Command.set(roles.ids)],
+                        }
+                    )
+                ],
+            }
+        )
+
+    def test_06_imported_student_keeps_the_role_that_came_with_it(self):
+        """The import brings the same contact with another role: that role is the one that counts."""
+        family = self._family_keeping_links_per_student(self.other_role)
+
+        result = self.env["res.partner"]._create_academic_structure(
+            {},
+            {"name": "Test New Family Imported Student"},
+            [{"partner_id": self.contact, "relationship_id": self.relationship.id, "role_ids": self.paying_role.ids}],
+            family=family,
+            company_id=family.company_id.id,
+        )
+
+        student = result["student"]
+        self.assertEqual(student.student_link_ids.partner_id, self.contact)
+        self.assertEqual(student.student_link_ids.role_ids, self.paying_role)
+
+    def test_07_imported_student_does_not_end_with_two_payment_responsibles(self):
+        family = self._family_keeping_links_per_student(self.paying_role)
+
+        result = self.env["res.partner"]._create_academic_structure(
+            {},
+            {"name": "Test New Family Imported Student"},
+            [
+                {
+                    "partner_id": self.other_contact,
+                    "relationship_id": self.relationship.id,
+                    "role_ids": self.paying_role.ids,
+                }
+            ],
+            family=family,
+            company_id=family.company_id.id,
+        )
+
+        student = result["student"]
+        self.assertEqual(student.student_link_ids.partner_id, self.other_contact)
+        self.assertEqual(student.payment_responsible_ids, self.other_contact)
+
+    def test_08_student_created_with_its_own_contacts_keeps_them(self):
+        """The family has no contacts: what was loaded on the student must not be wiped."""
+        family = self.env["res.partner"].create(
+            {
+                "name": "Test New Family",
+                "partner_type": "family",
+                "is_company": True,
+                "student_ids": [
+                    Command.create(
+                        {
+                            "name": "Test New Family Student",
+                            "partner_type": "student",
+                            "student_link_ids": [
+                                Command.create(
+                                    {
+                                        "partner_id": self.contact.id,
+                                        "relationship_id": self.relationship.id,
+                                        "role_ids": [Command.set(self.paying_role.ids)],
+                                    }
+                                )
+                            ],
+                        }
+                    )
+                ],
+            }
+        )
 
         student = family.student_ids
         self.assertEqual(student.student_link_ids.partner_id, self.contact)

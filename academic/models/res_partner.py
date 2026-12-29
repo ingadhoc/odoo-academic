@@ -193,14 +193,30 @@ class ResPartner(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         partners = super().create(vals_list)
-        students = partners | partners.student_ids
-        # the form sends the students' links empty, so the compute does not run on its own
-        students._compute_student_links()
-        students._seed_links_from_family()
+        partners._propagate_links_to_students()
         return partners
 
+    def write(self, vals):
+        res = super().write(vals)
+        if "student_ids" in vals or "links_by_student" in vals:
+            self._propagate_links_to_students()
+        return res
+
+    def _propagate_links_to_students(self):
+        """Give the students the family links, once the whole family save is done.
+
+        It runs here and not from the student's own create because the contacts may be
+        arriving in the same save: before the family is written, the student would copy
+        the previous ones. Only students that have no link at all are touched, so what
+        was loaded on a student (an import, a lead) stays as it came.
+        """
+        students = self.student_ids.filtered(lambda x: not x.student_link_ids)
+        # the form sends the students' links empty, so the compute does not run on its own
+        students._compute_student_links()
+        students.filtered(lambda x: not x.student_link_ids)._seed_links_from_family()
+
     def _seed_links_from_family(self):
-        """Give a new student the family links once, when the family keeps them per student.
+        """A student of a family that keeps the links per student still starts from them.
 
         The compute leaves those students alone, because from then on each one keeps its own
         links; but a student that never had any has to start from what the family has.
