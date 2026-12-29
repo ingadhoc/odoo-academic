@@ -140,6 +140,9 @@ class ResPartner(models.Model):
         for rec in self.filtered(
             lambda x: x.partner_type == "student" and x.parent_id and not x.parent_links_by_student
         ):
+            if not rec.id:
+                # an unsaved student travels back with its new links on id 0, and the onchange diff breaks there
+                continue
             commands = []
             for link in rec.parent_id.student_link_ids:
                 existing_link = rec.student_link_ids.filtered(lambda l: l.partner_id == link.partner_id)
@@ -186,6 +189,13 @@ class ResPartner(models.Model):
     current_main_group_id = fields.Many2one("academic.group", compute="_compute_current_main_group", store=True)
     category_id = fields.Many2many(check_company=True)
     student_count = fields.Integer(compute="_compute_student_count", store=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        partners = super().create(vals_list)
+        # the form sends the students' links empty, so the compute does not run on its own
+        partners.student_ids._compute_student_links()
+        return partners
 
     @api.constrains("company_id", "partner_type", "parent_id", "self_payment_responsible")
     def _check_family_configured(self):
