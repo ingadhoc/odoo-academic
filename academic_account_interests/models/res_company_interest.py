@@ -80,12 +80,10 @@ class ResCompanyInterest(models.Model):
             if not student or not partner:
                 continue
 
-            for move, lines in amls.grouped("move_id").items():
-                due_date = move.invoice_date_due or lines[:1].date_maturity
-                if not due_date:
-                    continue
-                days = max((to_date - due_date).days, 0)
-                residual_amount = move.amount_residual
+            # each installment accrues from its own due date, in company currency
+            for (move, due_date), lines in amls.grouped(lambda line: (line.move_id, line.date_maturity)).items():
+                days = (to_date - due_date).days
+                residual_amount = sum(lines.mapped("amount_residual"))
                 interest = residual_amount * days * (self._calculate_rate() / interest_rate[self.rule_type])
                 detail = _(
                     "- Invoice %(invoice_name)s: Due %(due_date)s | Residual %(residual)s x %(days)s days -> Interest: %(interest)s"
@@ -106,6 +104,8 @@ class ResCompanyInterest(models.Model):
             partial_domain = [
                 # lo dejamos para NTH
                 # debit_move_id. safe eval domain
+                # branches share the accounts of their parent
+                ("debit_move_id.company_id", "=", self.company_id.id),
                 ("debit_move_id.partner_id.active", "=", True),
                 ("debit_move_id.parent_state", "=", "posted"),
                 ("debit_move_id.account_id", "in", self.receivable_account_ids.ids),
