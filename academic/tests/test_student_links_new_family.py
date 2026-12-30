@@ -168,7 +168,8 @@ class TestStudentLinksNewFamily(TransactionCase):
         self.assertEqual(student.student_link_ids.partner_id, self.contact)
         self.assertEqual(student.student_link_ids.role_ids, self.paying_role | self.other_role)
 
-    def test_04_student_added_to_a_saved_family_that_keeps_links_per_student(self):
+    def test_04_sibling_added_to_a_family_that_already_kept_links_per_student_starts_empty(self):
+        """Once the family keeps the links per student, each student gets its own loaded."""
         family = self.env["res.partner"].create(
             {
                 "name": "Test New Family",
@@ -189,9 +190,7 @@ class TestStudentLinksNewFamily(TransactionCase):
 
         family.write({"student_ids": [Command.create({"name": "Test New Family Student", "partner_type": "student"})]})
 
-        student = family.student_ids
-        self.assertEqual(student.student_link_ids.partner_id, self.contact)
-        self.assertEqual(student.student_link_ids.role_ids, self.paying_role)
+        self.assertFalse(family.student_ids.student_link_ids)
 
     def test_05_student_contact_and_the_tick_in_the_same_save(self):
         """The contact arrives in the same save: the student has to get that one, not the old ones."""

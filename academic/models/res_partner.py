@@ -193,27 +193,33 @@ class ResPartner(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         partners = super().create(vals_list)
-        partners._propagate_links_to_students()
+        partners._propagate_links_to_students(partners.filtered("links_by_student"))
         return partners
 
     def write(self, vals):
+        # the students take the family links only when the box is ticked in this very save
+        ticked_now = self.filtered(lambda x: not x.links_by_student) if vals.get("links_by_student") else self.browse()
         res = super().write(vals)
         if "student_ids" in vals or "links_by_student" in vals:
-            self._propagate_links_to_students()
+            self._propagate_links_to_students(ticked_now)
         return res
 
-    def _propagate_links_to_students(self):
+    def _propagate_links_to_students(self, ticked_now):
         """Give the students the family links, once the whole family save is done.
 
         It runs here and not from the student's own create because the contacts may be
         arriving in the same save: before the family is written, the student would copy
         the previous ones. Only students that have no link at all are touched, so what
         was loaded on a student (an import, a lead) stays as it came.
+
+        ``ticked_now`` are the families that start keeping the links per student in this
+        save: their students leave with what the family had. From then on each student
+        keeps its own, so a sibling added later starts empty.
         """
         students = self.student_ids.filtered(lambda x: not x.student_link_ids)
         # the form sends the students' links empty, so the compute does not run on its own
         students._compute_student_links()
-        students.filtered(lambda x: not x.student_link_ids)._seed_links_from_family()
+        ticked_now.student_ids.filtered(lambda x: not x.student_link_ids)._seed_links_from_family()
 
     def _seed_links_from_family(self):
         """A student of a family that keeps the links per student still starts from them.
