@@ -3,7 +3,7 @@
 # directory
 ##############################################################################
 from dateutil.relativedelta import relativedelta
-from odoo import fields
+from odoo import Command, fields
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -90,3 +90,91 @@ class TestInterestStudentFallback(TransactionCase):
         self.assertIn(self.student, deuda)
         self.assertNotIn(self.family, deuda)
         self.assertEqual(deuda[self.student]["values"].get("partner_id"), self.family)
+
+    def test_last_period_installments_in_foreign_currency(self):
+        # 1000 at 2 units per company currency unit, in two installments: only 250 is due in the period
+        currency = self.env["res.currency"].create(
+            {
+                "name": "Q70",
+                "symbol": "Q",
+                "rate_ids": [
+                    Command.create({"name": self.overdue_date, "rate": 2.0, "company_id": self.company.root_id.id})
+                ],
+            }
+        )
+        term = self.env["account.payment.term"].create(
+            {
+                "name": "Two installments",
+                "line_ids": [
+                    Command.create({"value": "percent", "value_amount": 50, "nb_days": 0}),
+                    Command.create({"value": "percent", "value_amount": 50, "nb_days": 60}),
+                ],
+            }
+        )
+        move = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": self.family.id,
+                "student_id": self.student.id,
+                "journal_id": self.sale_journal.id,
+                "currency_id": currency.id,
+                "invoice_date": self.from_date,
+                "invoice_payment_term_id": term.id,
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Line",
+                            "price_unit": 1000.0,
+                            "account_id": self.income_account.id,
+                            "tax_ids": [Command.clear()],
+                        }
+                    )
+                ],
+            }
+        )
+        move.action_post()
+
+        debt = self.interest.with_company(self.company)._calculate_debts(self.from_date, self.to_date)
+
+        days = (self.to_date - self.from_date).days
+        self.assertAlmostEqual(debt[self.student]["values"]["Deuda último periodo"], 250 * days * 0.08 / 30)
+
+    def test_late_payments_only_cover_the_company_of_the_rule(self):
+        branch = self.env["res.company"].create({"name": "Branch 70280", "parent_id": self.company.id})
+        self.env.cr.precommit.run()  # load the chart of accounts of the branch
+        self.env.user.company_ids |= branch
+        journal = self.env["account.journal"].create(
+            {"name": "Branch entries", "code": "BR702", "type": "general", "company_id": branch.id}
+        )
+        receivable = self.receivable_accounts[:1]
+        due_date = self.from_date + relativedelta(days=5)
+        moves = self.env["account.move"].create(
+            [
+                {
+                    "journal_id": journal.id,
+                    "company_id": branch.id,
+                    "date": date,
+                    "line_ids": [
+                        Command.create(
+                            {
+                                "account_id": receivable.id,
+                                "partner_id": self.customer.id,
+                                "balance": sign * 100.0,
+                                "date_maturity": due_date,
+                            }
+                        ),
+                        Command.create({"account_id": self.income_account.id, "balance": -sign * 100.0}),
+                    ],
+                }
+                for date, sign in ((self.from_date, 1), (due_date + relativedelta(days=10), -1))
+            ]
+        )
+        moves.action_post()
+        moves.line_ids.filtered(lambda line: line.account_id == receivable).reconcile()
+        branch_rule = self.interest.copy({"company_id": branch.id})
+        (self.interest | branch_rule).late_payment_interest = True
+
+        debt = self.interest.with_company(self.company)._calculate_debts(self.from_date, self.to_date)
+        self.assertNotIn(self.customer, debt)
+        debt = branch_rule.with_company(branch)._calculate_debts(self.from_date, self.to_date)
+        self.assertAlmostEqual(debt[self.customer]["values"]["Deuda pagos vencidos"], 100 * 10 * 0.08 / 30)
