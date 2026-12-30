@@ -184,6 +184,75 @@ class ResPartner(models.Model):
     category_id = fields.Many2many(check_company=True)
     student_count = fields.Integer(compute="_compute_student_count", store=True)
 
+<<<<<<< 795b68995d10ad4f0650cc7d8a19845b07aace89
+||||||| f9c4e7c992b1d827c3a8ce8734648206ac7e1234
+    @api.model_create_multi
+    def create(self, vals_list):
+        partners = super().create(vals_list)
+        # the form sends the students' links empty, so the compute does not run on its own
+        partners.student_ids._compute_student_links()
+        return partners
+
+=======
+    @api.model_create_multi
+    def create(self, vals_list):
+        partners = super().create(vals_list)
+        partners._propagate_links_to_students(partners.filtered("links_by_student"))
+        return partners
+
+    def write(self, vals):
+        # the students take the family links only when the box is ticked in this very save
+        ticked_now = self.filtered(lambda x: not x.links_by_student) if vals.get("links_by_student") else self.browse()
+        res = super().write(vals)
+        if "student_ids" in vals or "links_by_student" in vals:
+            self._propagate_links_to_students(ticked_now)
+        return res
+
+    def _propagate_links_to_students(self, ticked_now):
+        """Give the students the family links, once the whole family save is done.
+
+        It runs here and not from the student's own create because the contacts may be
+        arriving in the same save: before the family is written, the student would copy
+        the previous ones. Only students that have no link at all are touched, so what
+        was loaded on a student (an import, a lead) stays as it came.
+
+        ``ticked_now`` are the families that start keeping the links per student in this
+        save: their students leave with what the family had. From then on each student
+        keeps its own, so a sibling added later starts empty.
+        """
+        students = self.student_ids.filtered(lambda x: not x.student_link_ids)
+        # the form sends the students' links empty, so the compute does not run on its own
+        students._compute_student_links()
+        ticked_now.student_ids.filtered(lambda x: not x.student_link_ids)._seed_links_from_family()
+
+    def _seed_links_from_family(self):
+        """A student of a family that keeps the links per student still starts from them.
+
+        The compute leaves those students alone, because from then on each one keeps its own
+        links; but a student that never had any has to start from what the family has.
+        """
+        for rec in self.filtered(
+            lambda x: x.partner_type == "student"
+            and x.parent_id
+            and x.parent_links_by_student
+            and not x.student_link_ids
+        ):
+            rec.student_link_ids = [
+                (
+                    0,
+                    0,
+                    {
+                        "partner_id": link.partner_id.id,
+                        "relationship_id": link.relationship_id.id,
+                        "note": link.note,
+                        "role_ids": [(6, 0, link.role_ids.ids)],
+                        "sequence": link.sequence,
+                    },
+                )
+                for link in rec.parent_id.student_link_ids
+            ]
+
+>>>>>>> a85a84fce8f0f228a86361523097ef08e0a442ab
     @api.constrains("company_id", "partner_type", "parent_id", "self_payment_responsible")
     def _check_family_configured(self):
         if self.filtered(
